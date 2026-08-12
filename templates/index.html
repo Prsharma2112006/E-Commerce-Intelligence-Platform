@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Business Overview | E-Commerce Intelligence Platform</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}"
+    >
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='charts-theme.js') }}"></script>
+
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        rel="preconnect"
+        href="https://fonts.gstatic.com"
+        crossorigin
+    >
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
+</head>
+
+
+<body>
+
+<div class="layout">
+
+    <!-- ======================================
+         SIDEBAR
+    ======================================= -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <div class="brand-mark">
+                EI
+            </div>
+            <div class="brand-text">
+                <h2>E-Commerce</h2>
+                <span>Intelligence</span>
+            </div>
+        </div>
+
+        <nav>
+            <a
+                href="{{ url_for(
+                    'home',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+                class="active"
+            >
+                Overview
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'sales',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Sales Analytics
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'customers',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Customer Intelligence
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'products',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Products
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'delivery',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Delivery
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'sellers',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Sellers
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'payments',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Payments
+            </a>
+        </nav>
+
+    </aside>
+
+
+    <!-- ======================================
+         MAIN CONTENT
+    ======================================= -->
+
+    <main class="main-content">
+
+
+        <!-- ======================================
+             HEADER
+        ======================================= -->
+
+        <div class="page-header">
+            <div>
+                <h1>
+                    Business Overview
+                </h1>
+                <p>
+                    Monitor revenue, orders and customer intelligence across your e-commerce business.
+                </p>
+            </div>
+        </div>
+
+
+        <!-- ======================================
+             FILTER BAR
+        ======================================= -->
+
+        <div class="dashboard-card filter-card">
+
+            <div class="section-header">
+                <div>
+                    <h2>
+                        Dashboard Filters
+                    </h2>
+                    <p>
+                        Filter the overview by location, payment method or product category.
+                    </p>
+                </div>
+            </div>
+
+            <form
+                method="GET"
+                action="{{ url_for('home') }}"
+                class="filter-form"
+            >
+
+                <!-- STATE -->
+                <div class="filter-group">
+                    <label for="state">
+                        State
+                    </label>
+                    <select
+                        name="state"
+                        id="state"
+                    >
+                        <option value="">
+                            All States
+                        </option>
+                        {% for state in states %}
+                            <option
+                                value="{{ state['customer_state'] }}"
+                                {% if selected_state == state['customer_state'] %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ state['customer_state'] }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+
+                <!-- PAYMENT -->
+                <div class="filter-group">
+                    <label for="payment">
+                        Payment Method
+                    </label>
+                    <select
+                        name="payment"
+                        id="payment"
+                    >
+                        <option value="">
+                            All Payments
+                        </option>
+                        {% for payment in payment_types %}
+                            <option
+                                value="{{ payment['payment_type'] }}"
+                                {% if selected_payment == payment['payment_type'] %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ payment['payment_type'] }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+
+                <!-- CATEGORY -->
+                <div class="filter-group">
+                    <label for="category">
+                        Product Category
+                    </label>
+                    <select
+                        name="category"
+                        id="category"
+                    >
+                        <option value="">
+                            All Categories
+                        </option>
+                        {% for category in categories %}
+                            <option
+                                value="{{ category['product_category_name'] }}"
+                                {% if selected_category == category['product_category_name'] %}
+                                    selected
+                                {% endif %}
+                            >
+                                {{ category['product_category_name'] }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+
+                <!-- APPLY -->
+                <button
+                    type="submit"
+                    class="filter-button"
+                >
+                    Apply Filters
+                </button>
+
+
+                <!-- RESET -->
+                <a
+                    href="{{ url_for('home') }}"
+                    class="reset-button"
+                >
+                    Reset
+                </a>
+
+            </form>
+
+        </div>
+
+
+        <!-- ======================================
+             KPI CARDS
+        ======================================= -->
+
+        <div class="kpi-grid">
+
+            <!-- CUSTOMERS -->
+            <div class="kpi-card">
+                <h3>
+                    Total Customers
+                </h3>
+                <p>
+                    {{ "{:,}".format(total_customers or 0) }}
+                </p>
+            </div>
+
+
+            <!-- ORDERS -->
+            <div class="kpi-card">
+                <h3>
+                    Total Orders
+                </h3>
+                <p>
+                    {{ "{:,}".format(total_orders or 0) }}
+                </p>
+            </div>
+
+
+            <!-- REVENUE -->
+            <div class="kpi-card">
+                <h3>
+                    Total Revenue
+                </h3>
+                <p>
+                    ₹{{ "{:,.0f}".format(total_revenue or 0) }}
+                </p>
+            </div>
+
+
+            <!-- AOV -->
+            <div class="kpi-card">
+                <h3>
+                    Average Order Value
+                </h3>
+                <p>
+                    ₹{{ "{:,.2f}".format(average_order_value or 0) }}
+                </p>
+            </div>
+
+        </div>
+
+
+        <!-- ======================================
+             CHARTS
+        ======================================= -->
+
+        <div class="dashboard-grid">
+
+            <!-- ==================================
+                 REVENUE TREND
+            =================================== -->
+            <div class="dashboard-card">
+
+                <div class="section-header">
+                    <div>
+                        <h2>
+                            Revenue Overview
+                        </h2>
+                        <p>
+                            Monthly revenue performance
+                        </p>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+
+            </div>
+
+
+            <!-- ==================================
+                 CUSTOMER SEGMENTS
+            =================================== -->
+            <div class="dashboard-card">
+
+                <div class="section-header">
+                    <div>
+                        <h2>
+                            Customer Segments
+                        </h2>
+                        <p>
+                            Distribution of customer segments
+                        </p>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="customerSegmentChart"></canvas>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+
+<!-- =========================================
+     CHART JAVASCRIPT
+========================================== -->
+
+<script>
+
+    /* =========================================
+       MONTHLY REVENUE
+    ========================================= */
+
+    const revenueLabels = [
+        {% for row in monthly_revenue %}
+            "{{ row['order_month'] }}",
+        {% endfor %}
+    ];
+
+    const revenueData = [
+        {% for row in monthly_revenue %}
+            {{ row['total_revenue'] or 0 }},
+        {% endfor %}
+    ];
+
+    new Chart(
+        document.getElementById('revenueChart'),
+        {
+            type: 'line',
+            data: {
+                labels: revenueLabels,
+                datasets: [
+                    {
+                        label: 'Revenue',
+                        data: revenueData,
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function (value) {
+                                return '₹' + Number(value).toLocaleString('en-IN');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    );
+
+
+    /* =========================================
+       CUSTOMER SEGMENTS
+    ========================================= */
+
+    const segmentLabels = [
+        {% for row in customer_segments %}
+            "{{ row['customer_segment'] }}",
+        {% endfor %}
+    ];
+
+    const segmentData = [
+        {% for row in customer_segments %}
+            {{ row['customer_count'] or 0 }},
+        {% endfor %}
+    ];
+
+    new Chart(
+        document.getElementById('customerSegmentChart'),
+        {
+            type: 'doughnut',
+            data: {
+                labels: segmentLabels,
+                datasets: [
+                    {
+                        label: 'Customers',
+                        data: segmentData,
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        }
+    );
+
+</script>
+
+</body>
+</html>

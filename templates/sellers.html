@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Sellers | E-Commerce Intelligence Platform</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}"
+    >
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='charts-theme.js') }}"></script>
+
+</head>
+
+
+<body>
+
+
+<div class="layout">
+
+
+    <!-- =========================
+         SIDEBAR
+    ========================== -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+
+            <div class="brand-mark">EI</div>
+
+            <div class="brand-text">
+
+                <h2>E-Commerce</h2>
+
+                <span>Intelligence</span>
+
+            </div>
+
+        </div>
+
+
+        <nav>
+
+    <a
+        href="{{ url_for(
+            'home',
+            state=selected_state,
+            payment=selected_payment,
+            category=selected_category
+        ) }}"
+    >
+        Overview
+    </a>
+
+
+    <a
+        href="{{ url_for(
+            'sales',
+            state=selected_state,
+            payment=selected_payment,
+            category=selected_category
+        ) }}"
+    >
+        Sales Analytics
+    </a>
+
+
+    <a
+        href="{{ url_for(
+            'customers',
+            state=selected_state,
+            payment=selected_payment,
+            category=selected_category
+        ) }}"
+    >
+        Customer Intelligence
+    </a>
+
+
+    <a
+        href="{{ url_for(
+            'products',
+            state=selected_state,
+            payment=selected_payment,
+            category=selected_category
+        ) }}"
+    >
+        Products
+    </a>
+
+
+    <a
+        href="{{ url_for(
+            'delivery',
+            state=selected_state,
+            payment=selected_payment,
+            category=selected_category
+        ) }}"
+    >
+        Delivery
+    </a>
+
+
+    <a
+        href="{{ url_for(
+            'sellers',
+            state=selected_state,
+            payment=selected_payment,
+            category=selected_category
+        ) }}"
+        class="active"
+    >
+        Sellers
+    </a>
+
+
+    <a
+        href="{{ url_for(
+            'payments',
+            state=selected_state,
+            payment=selected_payment,
+            category=selected_category
+        ) }}"
+    >
+        Payments
+    </a>
+
+</nav>
+
+    </aside>
+
+
+
+    <!-- =========================
+         MAIN CONTENT
+    ========================== -->
+
+    <main class="main-content">
+
+
+        <!-- =========================
+             PAGE HEADER
+        ========================== -->
+
+        <div class="page-header">
+
+            <div>
+
+                <h1>Seller Analytics</h1>
+
+                <p>
+                    Analyze seller revenue, order performance and customer satisfaction.
+                </p>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- =========================
+             KPI CARDS
+        ========================== -->
+
+        <div class="kpi-grid">
+
+
+            <!-- Total Sellers -->
+
+            <div class="kpi-card">
+
+                <h3>Top Sellers</h3>
+
+                <p>
+                    {{ seller_performance|length }}
+                </p>
+
+            </div>
+
+
+
+            <!-- Total Seller Revenue -->
+
+            <div class="kpi-card">
+
+                <h3>Total Seller Revenue</h3>
+
+                <p>
+
+                    ₹{{ "{:,.0f}".format(
+                        seller_performance
+                        | map(attribute='total_revenue')
+                        | map('default', 0, true)
+                        | sum
+                    ) }}
+
+                </p>
+
+            </div>
+
+
+
+            <!-- Top Seller -->
+
+            <div class="kpi-card">
+
+                <h3>Top Seller</h3>
+
+                <p
+                    title="{{ seller_performance[0]['seller_id'] if seller_performance else 'N/A' }}"
+                    style="
+                        font-size:14px;
+                        overflow:hidden;
+                        text-overflow:ellipsis;
+                        white-space:nowrap;
+                    "
+                >
+
+                    {% if seller_performance %}
+
+                        {{ seller_performance[0]['seller_id'][:10] }}...
+
+                    {% else %}
+
+                        N/A
+
+                    {% endif %}
+
+                </p>
+
+            </div>
+
+
+
+            <!-- Average Rating -->
+
+            <div class="kpi-card">
+
+                <h3>Average Seller Rating</h3>
+
+                <p>
+
+                    ⭐
+
+                    {% if seller_performance %}
+
+                        {{ "%.2f"|format(
+                            (
+                                seller_performance
+                                | map(attribute='average_review_score')
+                                | map('default', 0, true)
+                                | sum
+                            )
+                            /
+                            (seller_performance|length)
+                        ) }}
+
+                    {% else %}
+
+                        0.00
+
+                    {% endif %}
+
+                </p>
+
+            </div>
+
+
+        </div>
+
+
+
+        <!-- =========================
+             CHARTS
+        ========================== -->
+
+        <div class="dashboard-grid">
+
+
+            <!-- TOP SELLERS BY REVENUE -->
+
+            <div class="dashboard-card">
+
+                <h2>
+                    Top Sellers by Revenue
+                </h2>
+
+                <div class="chart-container">
+
+                    <canvas id="sellerRevenueChart"></canvas>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- SELLER RATINGS -->
+
+            <div class="dashboard-card">
+
+                <h2>
+                    Seller Ratings
+                </h2>
+
+                <div class="chart-container">
+
+                    <canvas id="sellerRatingChart"></canvas>
+
+                </div>
+
+            </div>
+
+
+        </div>
+
+
+
+        <!-- =========================
+             SELLER PERFORMANCE
+        ========================== -->
+
+        <div class="dashboard-card">
+
+
+            <div class="section-header">
+
+                <div>
+
+                    <h2>
+                        Seller Performance
+                    </h2>
+
+                    <p>
+                        Ranked view of the highest-performing sellers.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="table-wrapper">
+
+                <table class="data-table seller-table">
+
+
+                    <thead>
+
+                        <tr>
+
+                            <th>Rank</th>
+                            <th>Seller ID</th>
+                            <th>Orders</th>
+                            <th>Revenue</th>
+                            <th>Avg. Rating</th>
+                            <th>Performance</th>
+
+                        </tr>
+
+                    </thead>
+
+
+
+                    <tbody>
+
+
+                        {% for row in seller_performance %}
+
+
+                        <tr>
+
+
+                            <!-- RANK -->
+
+                            <td>
+
+                                {% if loop.index == 1 %}
+
+                                    🥇
+
+                                {% elif loop.index == 2 %}
+
+                                    🥈
+
+                                {% elif loop.index == 3 %}
+
+                                    🥉
+
+                                {% else %}
+
+                                    <strong>
+                                        {{ loop.index }}
+                                    </strong>
+
+                                {% endif %}
+
+                            </td>
+
+
+
+                            <!-- SELLER -->
+
+                            <td
+                                title="{{ row['seller_id'] }}"
+                            >
+
+                                <span class="seller-id">
+
+                                    {{ row['seller_id'][:10] }}...
+
+                                </span>
+
+                            </td>
+
+
+
+                            <!-- ORDERS -->
+
+                            <td>
+
+                                {{ "{:,}".format(
+                                    row['total_orders'] or 0
+                                ) }}
+
+                            </td>
+
+
+
+                            <!-- REVENUE -->
+
+                            <td>
+
+                                <strong>
+
+                                    ₹{{ "{:,.2f}".format(
+                                        row['total_revenue'] or 0
+                                    ) }}
+
+                                </strong>
+
+                            </td>
+
+
+
+                            <!-- RATING -->
+
+                            <td>
+
+                                ⭐
+
+                                {{ "{:.2f}".format(
+                                    row['average_review_score'] or 0
+                                ) }}
+
+                            </td>
+
+
+
+                            <!-- PERFORMANCE -->
+
+                            <td>
+
+
+                                {% if (row['average_review_score'] or 0) >= 4.0 %}
+
+
+                                    <span class="status-badge success">
+
+                                        Strong
+
+                                    </span>
+
+
+                                {% elif (row['average_review_score'] or 0) >= 3.5 %}
+
+
+                                    <span class="status-badge warning">
+
+                                        Average
+
+                                    </span>
+
+
+                                {% else %}
+
+
+                                    <span class="status-badge danger">
+
+                                        Needs Attention
+
+                                    </span>
+
+
+                                {% endif %}
+
+
+                            </td>
+
+
+                        </tr>
+
+
+                        {% endfor %}
+
+
+                    </tbody>
+
+
+                </table>
+
+            </div>
+
+
+        </div>
+
+
+    </main>
+
+
+</div>
+
+
+
+<!-- =========================
+     CHART JAVASCRIPT
+========================== -->
+
+
+<script>
+
+
+/* =========================================
+   SELLER LABELS
+========================================= */
+
+
+const sellerLabels = [
+
+    {% for row in seller_performance %}
+
+        "Seller {{ loop.index }}",
+
+    {% endfor %}
+
+];
+
+
+
+/* =========================================
+   SELLER REVENUE
+========================================= */
+
+
+const sellerRevenue = [
+
+    {% for row in seller_performance %}
+
+        {{ row['total_revenue'] or 0 }},
+
+    {% endfor %}
+
+];
+
+
+
+new Chart(
+
+    document.getElementById(
+        'sellerRevenueChart'
+    ),
+
+    {
+
+        type: 'bar',
+
+        data: {
+
+            labels: sellerLabels,
+
+            datasets: [
+
+                {
+
+                    label: 'Revenue',
+
+                    data: sellerRevenue
+
+                }
+
+            ]
+
+        },
+
+
+        options: {
+
+            responsive: true,
+
+            maintainAspectRatio: true,
+
+            indexAxis: 'y',
+
+
+            plugins: {
+
+                legend: {
+
+                    display: false
+
+                }
+
+            },
+
+
+            scales: {
+
+                x: {
+
+                    beginAtZero: true
+
+                }
+
+            }
+
+        }
+
+    }
+
+);
+
+
+
+/* =========================================
+   SELLER RATINGS
+========================================= */
+
+
+const sellerRatings = [
+
+    {% for row in seller_performance %}
+
+        {{ row['average_review_score'] or 0 }},
+
+    {% endfor %}
+
+];
+
+
+
+new Chart(
+
+    document.getElementById(
+        'sellerRatingChart'
+    ),
+
+    {
+
+        type: 'bar',
+
+        data: {
+
+            labels: sellerLabels,
+
+            datasets: [
+
+                {
+
+                    label: 'Average Rating',
+
+                    data: sellerRatings
+
+                }
+
+            ]
+
+        },
+
+
+        options: {
+
+            responsive: true,
+
+            maintainAspectRatio: true,
+
+
+            plugins: {
+
+                legend: {
+
+                    display: false
+
+                }
+
+            },
+
+
+            scales: {
+
+                y: {
+
+                    beginAtZero: true,
+
+                    max: 5
+
+                }
+
+            }
+
+        }
+
+    }
+
+);
+
+
+</script>
+
+
+</body>
+
+</html>

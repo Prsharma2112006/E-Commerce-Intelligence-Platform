@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Delivery | E-Commerce Intelligence Platform</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}"
+    >
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='charts-theme.js') }}"></script>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- =========================================
+         SIDEBAR
+    ========================================== -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+
+            <div class="brand-mark">
+                EI
+            </div>
+
+            <div class="brand-text">
+                <h2>E-Commerce</h2>
+                <span>Intelligence</span>
+            </div>
+
+        </div>
+
+        <nav>
+
+            <a
+                href="{{ url_for(
+                    'home',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Overview
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'sales',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Sales Analytics
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'customers',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Customer Intelligence
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'products',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Products
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'delivery',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+                class="active"
+            >
+                Delivery
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'sellers',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Sellers
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'payments',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Payments
+            </a>
+
+        </nav>
+
+    </aside>
+
+
+    <!-- =========================================
+         MAIN CONTENT
+    ========================================== -->
+
+    <main class="main-content">
+
+        <!-- PAGE HEADER -->
+
+        <div class="page-header">
+
+            <div>
+
+                <h1>
+                    Delivery Analytics
+                </h1>
+
+                <p>
+                    Monitor delivery performance, delays and customer satisfaction.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- =========================================
+             KPI CARDS
+        ========================================== -->
+
+        <div class="kpi-grid">
+
+            <!-- TOTAL ORDERS -->
+
+            <div class="kpi-card">
+
+                <h3>
+                    Total Orders
+                </h3>
+
+                <p>
+                    {{ "{:,}".format(total_orders or 0) }}
+                </p>
+
+            </div>
+
+
+            <!-- ON-TIME DELIVERY -->
+
+            <div class="kpi-card">
+
+                <h3>
+                    On-Time Delivery
+                </h3>
+
+                <p>
+                    {{ "{:.1f}".format(
+                        on_time_percentage or 0
+                    ) }}%
+                </p>
+
+            </div>
+
+
+            <!-- AVERAGE DELIVERY -->
+
+            <div class="kpi-card">
+
+                <h3>
+                    Average Delivery
+                </h3>
+
+                <p>
+                    {{ "{:.1f}".format(
+                        average_delivery_days or 0
+                    ) }}
+                    days
+                </p>
+
+            </div>
+
+
+            <!-- AVERAGE VARIANCE -->
+
+            <div class="kpi-card">
+
+                <h3>
+                    Average Delivery Variance
+                </h3>
+
+                <p>
+
+                    {% if average_delay is not none and average_delay < 0 %}
+
+                        {{ "{:.1f}".format(
+                            average_delay * -1
+                        ) }}
+                        days early
+
+                    {% else %}
+
+                        {{ "{:.1f}".format(
+                            average_delay or 0
+                        ) }}
+                        days late
+
+                    {% endif %}
+
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- =========================================
+             DELIVERY CHARTS
+        ========================================== -->
+
+        <div class="dashboard-grid">
+
+            <!-- DELIVERY STATUS -->
+
+            <div class="dashboard-card">
+
+                <h2>
+                    Delivery Status
+                </h2>
+
+                <div class="chart-container">
+
+                    <canvas id="deliveryStatusChart"></canvas>
+
+                </div>
+
+            </div>
+
+
+            <!-- DELIVERY PERFORMANCE -->
+
+            <div class="dashboard-card">
+
+                <h2>
+                    Delivery Performance
+                </h2>
+
+                <div class="chart-container">
+
+                    <canvas id="deliveryPerformanceChart"></canvas>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- =========================================
+             DELIVERY PERFORMANCE TABLE
+        ========================================== -->
+
+        <div class="dashboard-card delivery-performance-card">
+
+            <div class="section-header">
+
+                <div>
+
+                    <h2>
+                        Delivery Performance
+                    </h2>
+
+                    <p>
+                        Comparison of delivery speed, delays and customer satisfaction.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="table-wrapper">
+
+                <table class="data-table delivery-table">
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Status
+                            </th>
+
+                            <th>
+                                Orders
+                            </th>
+
+                            <th>
+                                Avg. Delivery
+                            </th>
+
+                            <th>
+                                Delivery Variance
+                            </th>
+
+                            <th>
+                                Avg. Review
+                            </th>
+
+                            <th>
+                                Performance
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                        {% for row in delivery_performance %}
+
+                        <tr>
+
+                            <!-- STATUS -->
+
+                            <td>
+
+                                {% if row['delivery_status'] == 'Late' %}
+
+                                <span class="delivery-status late">
+
+                                    <span class="status-dot"></span>
+
+                                    Late
+
+                                </span>
+
+                                {% else %}
+
+                                <span class="delivery-status on-time">
+
+                                    <span class="status-dot"></span>
+
+                                    On Time / Early
+
+                                </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- ORDERS -->
+
+                            <td>
+
+                                <strong>
+                                    {{ "{:,}".format(
+                                        row['total_orders'] or 0
+                                    ) }}
+                                </strong>
+
+                            </td>
+
+
+                            <!-- AVERAGE DELIVERY -->
+
+                            <td>
+
+                                <strong>
+                                    {{ "{:.1f}".format(
+                                        row['average_delivery_days'] or 0
+                                    ) }}
+                                </strong>
+
+                                <span class="unit-label">
+                                    days
+                                </span>
+
+                            </td>
+
+
+                            <!-- DELIVERY VARIANCE -->
+
+                            <td>
+
+                                {% if row['delivery_status'] == 'Late' %}
+
+                                <span class="delay-value late-value">
+
+                                    +{{ "{:.1f}".format(
+                                        row['average_delay'] or 0
+                                    ) }}
+
+                                    days late
+
+                                </span>
+
+                                {% else %}
+
+                                <span class="delay-value early-value">
+
+                                    {{ "{:.1f}".format(
+                                        (row['average_delay'] or 0) * -1
+                                    ) }}
+
+                                    days early
+
+                                </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- REVIEW -->
+
+                            <td>
+
+                                <span class="rating-value">
+
+                                    ⭐
+
+                                    {{ "{:.2f}".format(
+                                        row['average_review_score'] or 0
+                                    ) }}
+
+                                </span>
+
+                            </td>
+
+
+                            <!-- PERFORMANCE -->
+
+                            <td>
+
+                                {% if row['delivery_status'] == 'Late' %}
+
+                                <span class="status-badge danger">
+
+                                    Needs Attention
+
+                                </span>
+
+                                {% else %}
+
+                                <span class="status-badge success">
+
+                                    Healthy
+
+                                </span>
+
+                                {% endif %}
+
+                            </td>
+
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+
+<!-- =========================================
+     CHART JAVASCRIPT
+========================================== -->
+
+<script>
+
+    /* =========================================
+       DELIVERY LABELS
+    ========================================== */
+
+    const deliveryLabels = [
+        "Late",
+        "On Time/Early"
+    ];
+
+
+    /* =========================================
+       DELIVERY ORDER COUNTS
+    ========================================== */
+
+    const deliveryOrders = [
+
+        {% for row in delivery_performance %}
+
+            {{ row['total_orders'] or 0 }},
+
+        {% endfor %}
+
+    ];
+
+
+    /* =========================================
+       DELIVERY STATUS CHART
+    ========================================== */
+
+    new Chart(
+        document.getElementById('deliveryStatusChart'),
+        {
+            type: 'doughnut',
+
+            data: {
+
+                labels: deliveryLabels,
+
+                datasets: [
+                    {
+                        label: 'Orders',
+
+                        data: deliveryOrders,
+
+                        borderWidth: 2
+                    }
+                ]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                plugins: {
+
+                    legend: {
+                        position: 'bottom'
+                    }
+
+                }
+
+            }
+
+        }
+    );
+
+
+    /* =========================================
+       DELIVERY PERFORMANCE ORDER COUNTS
+    ========================================== */
+
+    const deliveryPerformanceOrders = [
+
+        {% for row in delivery_performance %}
+
+            {{ row['total_orders'] or 0 }},
+
+        {% endfor %}
+
+    ];
+
+
+    /* =========================================
+       DELIVERY PERFORMANCE CHART
+       
+       IMPORTANT:
+       This chart now shows ORDER COUNT,
+       NOT average delivery days.
+    ========================================== */
+
+    new Chart(
+        document.getElementById('deliveryPerformanceChart'),
+        {
+            type: 'bar',
+
+            data: {
+
+                labels: deliveryLabels,
+
+                datasets: [
+                    {
+                        label: 'Orders',
+
+                        data: deliveryPerformanceOrders,
+
+                        borderWidth: 1
+                    }
+                ]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                plugins: {
+
+                    legend: {
+                        display: false
+                    }
+
+                },
+
+                scales: {
+
+                    y: {
+
+                        beginAtZero: true,
+
+                        title: {
+
+                            display: true,
+
+                            text: 'Orders'
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        }
+    );
+
+</script>
+
+</body>
+
+</html>

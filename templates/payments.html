@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Payment Analytics | E-Commerce Intelligence Platform</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}"
+    >
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='charts-theme.js') }}"></script>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- =========================================
+         SIDEBAR
+    ========================================== -->
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            <div class="brand-mark">EI</div>
+            <div class="brand-text">
+                <h2>E-Commerce</h2>
+                <span>Intelligence</span>
+            </div>
+        </div>
+
+        <nav>
+            <a
+                href="{{ url_for(
+                    'home',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Overview
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'sales',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Sales Analytics
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'customers',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Customer Intelligence
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'products',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Products
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'delivery',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Delivery
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'sellers',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Sellers
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'payments',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+                class="active"
+            >
+                Payments
+            </a>
+        </nav>
+
+    </aside>
+
+
+    <!-- =========================================
+         MAIN CONTENT
+    ========================================== -->
+
+    <main class="main-content">
+
+        <!-- =========================================
+             PAGE HEADER
+        ========================================== -->
+
+        <div class="page-header">
+            <div>
+                <h1>
+                    Payment Analytics
+                </h1>
+                <p>
+                    Analyze payment methods, transaction volume and order value.
+                </p>
+            </div>
+        </div>
+
+
+        <!-- =========================================
+             KPI CARDS
+        ========================================== -->
+
+        <div class="kpi-grid">
+
+            <!-- PAYMENT METHODS -->
+            <div class="kpi-card">
+                <h3>
+                    Payment Methods
+                </h3>
+                <p>
+                    {{ payment_performance|length }}
+                </p>
+            </div>
+
+
+            <!-- TOTAL PAYMENT VALUE -->
+            <div class="kpi-card">
+                <h3>
+                    Total Payment Value
+                </h3>
+                <p>
+                    ₹{{ "{:,.0f}".format(
+                        total_payment_value or 0
+                    ) }}
+                </p>
+            </div>
+
+
+            <!-- MOST USED METHOD -->
+            <div class="kpi-card">
+                <h3>
+                    Most Used Method
+                </h3>
+                <p>
+                    {{ top_payment_method_name }}
+                </p>
+            </div>
+
+
+            <!-- AVERAGE PAYMENT -->
+            <div class="kpi-card">
+                <h3>
+                    Average Payment Value
+                </h3>
+                <p>
+                    ₹{{ "{:,.2f}".format(
+                        average_payment_value or 0
+                    ) }}
+                </p>
+            </div>
+
+        </div>
+
+
+        <!-- =========================================
+             PAYMENT CHARTS
+        ========================================== -->
+
+        <div class="dashboard-grid">
+
+            <!-- PAYMENT METHOD USAGE -->
+            <div class="dashboard-card payment-usage-card">
+                <h2>
+                    Payment Method Usage
+                </h2>
+                <div class="chart-container payment-usage-container">
+                    <canvas id="paymentUsageChart"></canvas>
+                </div>
+            </div>
+
+
+            <!-- PAYMENT VALUE BY METHOD -->
+            <div class="dashboard-card">
+                <h2>
+                    Payment Value by Method
+                </h2>
+                <div class="chart-container">
+                    <canvas id="paymentValueChart"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- =========================================
+             SECOND ROW OF CHARTS
+        ========================================== -->
+
+        <div class="dashboard-grid">
+
+            <!-- AVERAGE PAYMENT VALUE -->
+            <div class="dashboard-card">
+                <h2>
+                    Average Payment Value
+                </h2>
+                <div class="chart-container">
+                    <canvas id="averagePaymentChart"></canvas>
+                </div>
+            </div>
+
+
+            <!-- ORDERS BY PAYMENT METHOD -->
+            <div class="dashboard-card">
+                <h2>
+                    Orders by Payment Method
+                </h2>
+                <div class="chart-container">
+                    <canvas id="paymentOrdersChart"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- =========================================
+             PAYMENT PERFORMANCE TABLE
+        ========================================== -->
+
+        <div class="dashboard-card">
+
+            <div class="section-header">
+                <div>
+                    <h2>
+                        Payment Performance
+                    </h2>
+                    <p>
+                        Comparison of transaction volume and payment value across methods.
+                    </p>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+
+                <table class="data-table">
+
+                    <thead>
+                        <tr>
+                            <th>Rank</th>
+                            <th>Payment Method</th>
+                            <th>Orders</th>
+                            <th>Total Payment Value</th>
+                            <th>Average Payment</th>
+                            <th>Performance</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for row in payment_performance %}
+                        <tr>
+                            <!-- RANK -->
+                            <td>
+                                <strong>
+                                    {{ loop.index }}
+                                </strong>
+                            </td>
+
+                            <!-- PAYMENT METHOD -->
+                            <td>
+                                <strong>
+                                    {{ row['payment_type'] }}
+                                </strong>
+                            </td>
+
+                            <!-- ORDERS -->
+                            <td>
+                                {{ "{:,}".format(
+                                    row['total_orders'] or 0
+                                ) }}
+                            </td>
+
+                            <!-- TOTAL VALUE -->
+                            <td>
+                                <strong>
+                                    ₹{{ "{:,.2f}".format(
+                                        row['total_payment_value'] or 0
+                                    ) }}
+                                </strong>
+                            </td>
+
+                            <!-- AVERAGE VALUE -->
+                            <td>
+                                ₹{{ "{:,.2f}".format(
+                                    row['average_payment_value'] or 0
+                                ) }}
+                            </td>
+
+                            <!-- PERFORMANCE -->
+                            <td>
+                                {% if loop.index == 1 %}
+                                    <span class="status-badge success">
+                                        Leading
+                                    </span>
+                                {% elif row['total_orders'] >= 10000 %}
+                                    <span class="status-badge success">
+                                        Strong
+                                    </span>
+                                {% elif row['total_orders'] >= 1000 %}
+                                    <span class="status-badge warning">
+                                        Moderate
+                                    </span>
+                                {% else %}
+                                    <span class="status-badge danger">
+                                        Low Volume
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+
+<!-- =========================================
+     CHART JAVASCRIPT
+========================================== -->
+
+<script>
+
+    /* =========================================
+       PAYMENT LABELS
+    ========================================= */
+
+    const paymentLabels = [
+        {% for row in payment_performance %}
+            "{{ row['payment_type'] }}",
+        {% endfor %}
+    ];
+
+    /* =========================================
+       PAYMENT ORDERS
+    ========================================= */
+
+    const paymentOrders = [
+        {% for row in payment_performance %}
+            {{ row['total_orders'] or 0 }},
+        {% endfor %}
+    ];
+
+    /* =========================================
+       PAYMENT VALUES
+    ========================================= */
+
+    const paymentValues = [
+        {% for row in payment_performance %}
+            {{ row['total_payment_value'] or 0 }},
+        {% endfor %}
+    ];
+
+    /* =========================================
+       AVERAGE PAYMENT VALUES
+    ========================================= */
+
+    const averagePayments = [
+        {% for row in payment_performance %}
+            {{ row['average_payment_value'] or 0 }},
+        {% endfor %}
+    ];
+
+
+    /* =========================================
+       PAYMENT METHOD USAGE
+    ========================================= */
+
+    new Chart(
+        document.getElementById('paymentUsageChart'),
+        {
+            type: 'doughnut',
+            data: {
+                labels: paymentLabels,
+                datasets: [
+                    {
+                        label: 'Orders',
+                        data: paymentOrders,
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        }
+    );
+
+
+    /* =========================================
+       PAYMENT VALUE BY METHOD
+    ========================================= */
+
+    new Chart(
+        document.getElementById('paymentValueChart'),
+        {
+            type: 'bar',
+            data: {
+                labels: paymentLabels,
+                datasets: [
+                    {
+                        label: 'Payment Value',
+                        data: paymentValues,
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                aspectRatio: 1.8,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Payment Value (₹)'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        }
+    );
+
+
+    /* =========================================
+       AVERAGE PAYMENT VALUE
+    ========================================= */
+
+    new Chart(
+        document.getElementById('averagePaymentChart'),
+        {
+            type: 'bar',
+            data: {
+                labels: paymentLabels,
+                datasets: [
+                    {
+                        label: 'Average Payment Value',
+                        data: averagePayments,
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                aspectRatio: 1.8,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Average Value (₹)'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        }
+    );
+
+
+    /* =========================================
+       ORDERS BY PAYMENT METHOD
+    ========================================= */
+
+    new Chart(
+        document.getElementById('paymentOrdersChart'),
+        {
+            type: 'bar',
+            data: {
+                labels: paymentLabels,
+                datasets: [
+                    {
+                        label: 'Orders',
+                        data: paymentOrders,
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                aspectRatio: 1.8,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Orders'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+        }
+    );
+
+</script>
+
+</body>
+</html>

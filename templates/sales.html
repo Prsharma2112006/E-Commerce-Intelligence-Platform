@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Analytics | E-Commerce Intelligence Platform</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='charts-theme.js') }}"></script>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- ======================================
+         SIDEBAR
+    ======================================= -->
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="brand-mark">EI</div>
+            <div class="brand-text">
+                <h2>E-Commerce</h2>
+                <span>Intelligence</span>
+            </div>
+        </div>
+
+        <nav>
+            <a
+                href="{{ url_for(
+                    'home',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Overview
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'sales',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+                class="active"
+            >
+                Sales Analytics
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'customers',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Customer Intelligence
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'products',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Products
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'delivery',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Delivery
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'sellers',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Sellers
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'payments',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Payments
+            </a>
+        </nav>
+    </aside>
+
+    <!-- ======================================
+         MAIN CONTENT
+    ======================================= -->
+    <main class="main-content">
+
+        <!-- HEADER -->
+        <div class="page-header">
+            <h1>
+                Sales Analytics
+            </h1>
+            <p>
+                Analyze revenue trends, regional performance,
+                products and payment behavior.
+            </p>
+        </div>
+
+        <!-- ======================================
+             KPI CARDS
+        ======================================= -->
+        <div class="kpi-grid">
+
+            <div class="kpi-card">
+                <h3>
+                    Total Revenue
+                </h3>
+                <p>
+                    ₹{{ "{:,.0f}".format(total_revenue or 0) }}
+                </p>
+            </div>
+
+            <div class="kpi-card">
+                <h3>
+                    Total Orders
+                </h3>
+                <p>
+                    {{ "{:,}".format(total_orders or 0) }}
+                </p>
+            </div>
+
+            <div class="kpi-card">
+                <h3>
+                    Average Order Value
+                </h3>
+                <p>
+                    ₹{{ "{:,.2f}".format(average_order_value or 0) }}
+                </p>
+            </div>
+
+            <div class="kpi-card">
+                <h3>
+                    Top Revenue State
+                </h3>
+                <p>
+                    {{ best_state_name or "N/A" }}
+                </p>
+            </div>
+        </div>
+
+        <!-- ======================================
+             REVENUE TREND + STATE PERFORMANCE
+        ======================================= -->
+        <div class="dashboard-grid">
+
+            <!-- MONTHLY REVENUE -->
+            <div class="dashboard-card">
+                <div class="section-header">
+                    <div>
+                        <h2>
+                            Monthly Revenue
+                        </h2>
+                        <p>
+                            Revenue trend over time
+                        </p>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="monthlyRevenueChart"></canvas>
+                </div>
+            </div>
+
+            <!-- STATE REVENUE -->
+            <div class="dashboard-card">
+                <div class="section-header">
+                    <div>
+                        <h2>
+                            Revenue by State
+                        </h2>
+                        <p>
+                            Regional revenue contribution
+                        </p>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="stateRevenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================
+             PRODUCT + PAYMENT
+        ======================================= -->
+        <div class="dashboard-grid">
+
+            <!-- PRODUCT REVENUE -->
+            <div class="dashboard-card">
+                <div class="section-header">
+                    <div>
+                        <h2>
+                            Top Product Categories
+                        </h2>
+                        <p>
+                            Highest revenue-generating categories
+                        </p>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="productRevenueChart"></canvas>
+                </div>
+            </div>
+
+            <!-- PAYMENT PERFORMANCE -->
+            <div class="dashboard-card">
+                <div class="section-header">
+                    <div>
+                        <h2>
+                            Payment Performance
+                        </h2>
+                        <p>
+                            Revenue by payment method
+                        </p>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="paymentChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================
+             STATE TABLE
+        ======================================= -->
+        <div class="dashboard-card">
+            <div class="section-header">
+                <div>
+                    <h2>
+                        Regional Sales Performance
+                    </h2>
+                    <p>
+                        Revenue contribution by customer state.
+                    </p>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>
+                                Rank
+                            </th>
+                            <th>
+                                State
+                            </th>
+                            <th>
+                                Revenue
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for row in state_revenue %}
+                        <tr>
+                            <td>
+                                <strong>
+                                    {{ loop.index }}
+                                </strong>
+                            </td>
+                            <td>
+                                {{ row['customer_state'] }}
+                            </td>
+                            <td>
+                                ₹{{ "{:,.0f}".format(
+                                    row['total_revenue'] or 0
+                                ) }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- =========================================
+     CHART JAVASCRIPT
+========================================= -->
+<script>
+    /* =========================================
+       MONTHLY REVENUE
+    ========================================= */
+    const monthlyLabels = [
+        {% for row in monthly_revenue %}
+            "{{ row['order_month'] }}",
+        {% endfor %}
+    ];
+
+    const monthlyData = [
+        {% for row in monthly_revenue %}
+            {{ row['total_revenue'] or 0 }},
+        {% endfor %}
+    ];
+
+    new Chart(
+        document.getElementById('monthlyRevenueChart'),
+        {
+            type: 'line',
+            data: {
+                labels: monthlyLabels,
+                datasets: [
+                    {
+                        label: 'Revenue',
+                        data: monthlyData,
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '₹' + Number(value).toLocaleString('en-IN');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    );
+
+    /* =========================================
+       STATE REVENUE
+    ========================================= */
+    const stateLabels = [
+        {% for row in state_revenue %}
+            "{{ row['customer_state'] }}",
+        {% endfor %}
+    ];
+
+    const stateData = [
+        {% for row in state_revenue %}
+            {{ row['total_revenue'] or 0 }},
+        {% endfor %}
+    ];
+
+    new Chart(
+        document.getElementById('stateRevenueChart'),
+        {
+            type: 'bar',
+            data: {
+                labels: stateLabels,
+                datasets: [
+                    {
+                        label: 'Revenue',
+                        data: stateData,
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '₹' + Number(value).toLocaleString('en-IN');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    );
+
+    /* =========================================
+       PRODUCT REVENUE
+    ========================================= */
+    const productLabels = [
+        {% for row in product_revenue %}
+            "{{ row['product_category_name'] }}",
+        {% endfor %}
+    ];
+
+    const productData = [
+        {% for row in product_revenue %}
+            {{ row['total_revenue'] or 0 }},
+        {% endfor %}
+    ];
+
+    new Chart(
+        document.getElementById('productRevenueChart'),
+        {
+            type: 'bar',
+            data: {
+                labels: productLabels,
+                datasets: [
+                    {
+                        label: 'Revenue',
+                        data: productData,
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return '₹' + Number(value).toLocaleString('en-IN');
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    );
+
+    /* =========================================
+       PAYMENT PERFORMANCE
+    ========================================= */
+    const paymentLabels = [
+        {% for row in payment_performance %}
+            "{{ row['payment_type'] }}",
+        {% endfor %}
+    ];
+
+    const paymentData = [
+        {% for row in payment_performance %}
+            {{ row['total_payment_value'] or 0 }},
+        {% endfor %}
+    ];
+
+    new Chart(
+        document.getElementById('paymentChart'),
+        {
+            type: 'doughnut',
+            data: {
+                labels: paymentLabels,
+                datasets: [
+                    {
+                        label: 'Payment Value',
+                        data: paymentData,
+                        borderWidth: 2
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        }
+    );
+</script>
+
+</body>
+</html>

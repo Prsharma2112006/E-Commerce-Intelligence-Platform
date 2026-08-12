@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        Products | E-Commerce Intelligence Platform
+    </title>
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}"
+    >
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='charts-theme.js') }}"></script>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- =========================================
+         SIDEBAR
+    ========================================== -->
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="brand-mark">EI</div>
+            <div class="brand-text">
+                <h2>E-Commerce</h2>
+                <span>Intelligence</span>
+            </div>
+        </div>
+
+        <nav>
+            <a
+                href="{{ url_for(
+                    'home',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Overview
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'sales',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Sales Analytics
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'customers',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Customer Intelligence
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'products',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+                class="active"
+            >
+                Products
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'delivery',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Delivery
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'sellers',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Sellers
+            </a>
+
+            <a
+                href="{{ url_for(
+                    'payments',
+                    state=selected_state,
+                    payment=selected_payment,
+                    category=selected_category
+                ) }}"
+            >
+                Payments
+            </a>
+        </nav>
+    </aside>
+
+    <!-- =========================================
+         MAIN CONTENT
+    ========================================== -->
+    <main class="main-content">
+
+        <!-- =========================================
+             PAGE HEADER
+        ========================================== -->
+        <div class="page-header">
+            <h1>
+                Product Analytics
+            </h1>
+            <p>
+                Analyze product categories, revenue and customer reviews.
+            </p>
+        </div>
+
+        <!-- =========================================
+             PRODUCT KPI CARDS
+        ========================================== -->
+        <div class="kpi-grid">
+
+            <!-- TOTAL CATEGORIES -->
+            <div class="kpi-card">
+                <h3>
+                    Total Categories
+                </h3>
+                <p>
+                    {{ product_performance|length }}
+                </p>
+            </div>
+
+            <!-- TOTAL PRODUCT REVENUE -->
+            <div class="kpi-card">
+                <h3>
+                    Total Product Revenue
+                </h3>
+                <p>
+                    ₹{{ "{:,.0f}".format(
+                        product_performance|sum(attribute='total_revenue')
+                    ) }}
+                </p>
+            </div>
+
+            <!-- TOP CATEGORY -->
+            <div class="kpi-card">
+                <h3>
+                    Top Category
+                </h3>
+                <p>
+                    {{ product_performance[0]['product_category_name'] }}
+                </p>
+            </div>
+
+            <!-- TOP CATEGORY REVENUE -->
+            <div class="kpi-card">
+                <h3>
+                    Top Category Revenue
+                </h3>
+                <p>
+                    ₹{{ "{:,.0f}".format(
+                        product_performance[0]['total_revenue']
+                    ) }}
+                </p>
+            </div>
+        </div>
+
+        <!-- =========================================
+             PRODUCT CHARTS
+        ========================================== -->
+        <div class="dashboard-grid">
+
+            <!-- REVENUE CHART -->
+            <div class="dashboard-card">
+                <h2>
+                    Top Product Categories by Revenue
+                </h2>
+                <div class="chart-box">
+                    <canvas id="productRevenueChart"></canvas>
+                </div>
+            </div>
+
+            <!-- REVIEW CHART -->
+            <div class="dashboard-card">
+                <h2>
+                    Average Review Score
+                </h2>
+                <div class="chart-box">
+                    <canvas id="productReviewChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========================================
+             PRODUCT PERFORMANCE TABLE
+        ========================================== -->
+        <div
+            class="dashboard-card"
+            style="margin-top: 20px;"
+        >
+            <h2>
+                Product Category Performance
+            </h2>
+
+            <div style="overflow-x: auto;">
+                <table class="data-table product-table">
+                    <thead>
+                        <tr>
+                            <th>
+                                Rank
+                            </th>
+                            <th>
+                                Category
+                            </th>
+                            <th>
+                                Orders
+                            </th>
+                            <th>
+                                Revenue
+                            </th>
+                            <th>
+                                Average Review
+                            </th>
+                            <th>
+                                Performance
+                            </th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for row in product_performance %}
+                        <tr>
+                            <!-- RANK -->
+                            <td>
+                                {% if loop.index == 1 %}
+                                    🥇
+                                {% elif loop.index == 2 %}
+                                    🥈
+                                {% elif loop.index == 3 %}
+                                    🥉
+                                {% else %}
+                                    <strong>
+                                        {{ loop.index }}
+                                    </strong>
+                                {% endif %}
+                            </td>
+
+                            <!-- CATEGORY -->
+                            <td>
+                                {{ row['product_category_name'] }}
+                            </td>
+
+                            <!-- ORDERS -->
+                            <td>
+                                {{ "{:,}".format(
+                                    row['total_orders'] or 0
+                                ) }}
+                            </td>
+
+                            <!-- REVENUE -->
+                            <td>
+                                <strong>
+                                    ₹{{ "{:,.2f}".format(
+                                        row['total_revenue'] or 0
+                                    ) }}
+                                </strong>
+                            </td>
+
+                            <!-- AVERAGE REVIEW -->
+                            <td>
+                                ⭐
+                                {{ "{:.2f}".format(
+                                    row['average_review_score'] or 0
+                                ) }}
+                            </td>
+
+                            <!-- PERFORMANCE -->
+                            <td>
+                                {% if (row['average_review_score'] or 0) >= 4.0 %}
+                                    <span class="status-badge success">
+                                        Strong
+                                    </span>
+                                {% elif (row['average_review_score'] or 0) >= 3.5 %}
+                                    <span class="status-badge warning">
+                                        Average
+                                    </span>
+                                {% else %}
+                                    <span class="status-badge danger">
+                                        Needs Attention
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- =========================================
+     CHART JAVASCRIPT
+========================================== -->
+<script>
+    /* =====================================
+       PRODUCT REVENUE CHART
+    ===================================== */
+    const productLabels = [
+        {% for row in product_performance %}
+            "{{ row['product_category_name'] }}",
+        {% endfor %}
+    ];
+
+    const productRevenue = [
+        {% for row in product_performance %}
+            {{ row['total_revenue'] or 0 }},
+        {% endfor %}
+    ];
+
+    new Chart(
+        document.getElementById('productRevenueChart'),
+        {
+            type: 'bar',
+            data: {
+                labels: productLabels,
+                datasets: [
+                    {
+                        label: 'Revenue',
+                        data: productRevenue,
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: {
+                    legend: {
+                        display: true
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        }
+    );
+
+
+    /* =====================================
+       PRODUCT REVIEW SCORE CHART
+    ===================================== */
+    const reviewScores = [
+        {% for row in product_performance %}
+            {{ row['average_review_score'] or 0 }},
+        {% endfor %}
+    ];
+
+    new Chart(
+        document.getElementById('productReviewChart'),
+        {
+            type: 'bar',
+            data: {
+                labels: productLabels,
+                datasets: [
+                    {
+                        label: 'Average Review Score',
+                        data: reviewScores,
+                        borderWidth: 1
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 5
+                    }
+                }
+            }
+        }
+    );
+</script>
+
+</body>
+</html>

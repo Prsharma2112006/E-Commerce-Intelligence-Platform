@@ -1,0 +1,6 @@
+payment_type,total_orders,total_payment_value,average_order_value
+credit_card,76505,15775450.54,206.2
+boleto,19784,4110920.74,207.79
+voucher,3866,435917.84,112.76
+debit_card,1528,257374.89,168.44
+not_defined,3,0.0,0.0
